@@ -18,6 +18,18 @@ module.exports = class IdbBackend {
   writeFile(inode, data) {
     return idb.set(inode, data, this._store)
   }
+  writeFileSuperblock(inode, data, superblock) {
+    return this._store._withIDBStore('readwrite', store => {
+      store.put(data, inode)
+      store.put(superblock, "!root")
+    })
+  }
+  unlinkSuperblock(inode, superblock) {
+    return this._store._withIDBStore('readwrite', store => {
+      store.delete(inode)
+      store.put(superblock, "!root")
+    })
+  }
   unlink(inode) {
     return idb.del(inode, this._store)
   }

@@ -135,13 +135,16 @@ module.exports = class DefaultBackend {
       data = encode(data);
     }
     const stat = await this._cache.writeStat(filepath, data.byteLength, { mode });
-    await this._idb.writeFile(stat.ino, data)
+    // Write file content and superblock in a single IDB transaction
+    // so they are always consistent on reload
+    await this._idb.writeFileSuperblock(stat.ino, data, this._cache._root)
   }
   async unlink(filepath, opts) {
     const stat = this._cache.lstat(filepath);
     this._cache.unlink(filepath);
     if (stat.type !== 'symlink') {
-      await this._idb.unlink(stat.ino)
+      // Delete file and save superblock in a single IDB transaction
+      await this._idb.unlinkSuperblock(stat.ino, this._cache._root)
     }
   }
   readdir(filepath, opts) {
